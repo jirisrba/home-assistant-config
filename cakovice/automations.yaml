@@ -23,26 +23,20 @@
       entity_id: switch.wc_sonoff_t1_wc_wc_light
 
 # ==============================================================================
-# TOPENÍ: OBÝVÁK (Harmonogram podle Netatmo)
+# TOPENÍ: OBÝVÁK
 # ==============================================================================
 - id: heating_obyvak_schedule
   alias: "Topení: Obývák"
   trigger:
-    # Pracovní dny: ráno komfort (06:00 - 07:30)
+    # Každý den: ráno komfort (Po-Čt 06:00 - 07:30, Pá-Ne celodenní 06:00 - 20:00)
     - platform: time
       at: "06:00:00"
-      id: rano_pracovni
+      id: rano_komfort
+    # Po-Čt: denní útlum (07:30 - 17:00)
     - platform: time
       at: "07:30:00"
       id: utlum_den_pracovni
-    # Víkend: ráno komfort (07:45 - 09:00)
-    - platform: time
-      at: "07:45:00"
-      id: rano_vikend
-    - platform: time
-      at: "09:00:00"
-      id: utlum_den_vikend
-    # Každý den: večer komfort (17:00 - 20:00)
+    # Po-Čt: večer komfort (17:00 - 20:00)
     - platform: time
       at: "17:00:00"
       id: vecer_komfort
@@ -52,31 +46,22 @@
       id: utlum_noc
   action:
     - choose:
-        # KOMFORT: 21.5 °C (Po-Pá 06:00-07:30, So-Ne 07:45-09:00, Po-Ne 17:00-20:00)
+        # KOMFORT: 21.5 °C (Po-Čt 06:00-07:30 a 17:00-20:00, Pá-Ne 06:00-20:00)
         - conditions:
             - condition: or
               conditions:
+                - condition: trigger
+                  id: rano_komfort
                 - condition: and
                   conditions:
                     - condition: trigger
-                      id: rano_pracovni
+                      id: vecer_komfort
                     - condition: time
                       weekday:
                         - mon
                         - tue
                         - wed
                         - thu
-                        - fri
-                - condition: and
-                  conditions:
-                    - condition: trigger
-                      id: rano_vikend
-                    - condition: time
-                      weekday:
-                        - sat
-                        - sun
-                - condition: trigger
-                  id: vecer_komfort
           sequence:
             - action: climate.set_hvac_mode
               target:
@@ -89,7 +74,7 @@
               data:
                 temperature: 21.5
 
-        # ÚTLUM: 18.0 °C (přes den a v noci)
+        # ÚTLUM: 18.0 °C (Po-Čt přes den 07:30-17:00, Po-Ne v noci od 20:00)
         - conditions:
             - condition: or
               conditions:
@@ -103,15 +88,6 @@
                         - tue
                         - wed
                         - thu
-                        - fri
-                - condition: and
-                  conditions:
-                    - condition: trigger
-                      id: utlum_den_vikend
-                    - condition: time
-                      weekday:
-                        - sat
-                        - sun
                 - condition: trigger
                   id: utlum_noc
           sequence:
@@ -136,19 +112,17 @@
     - platform: time
       at: "06:00:00"
       id: rano_pracovni
+    # Pracovní dny: denní útlum (07:30 - 15:00)
     - platform: time
       at: "07:30:00"
       id: utlum_den_pracovni
-    # Víkend: ráno komfort (07:45 - 09:00)
+    # Víkend (So-Ne): celodenní komfort (07:00 - 20:00)
     - platform: time
-      at: "07:45:00"
+      at: "07:00:00"
       id: rano_vikend
+    # Pracovní dny: odpoledne a večer komfort (15:00 - 20:00)
     - platform: time
-      at: "09:00:00"
-      id: utlum_den_vikend
-    # Každý den: večer komfort (17:00 - 20:00)
-    - platform: time
-      at: "17:00:00"
+      at: "15:00:00"
       id: vecer_komfort
     # Každý den: noc útlum (20:00)
     - platform: time
@@ -156,7 +130,7 @@
       id: utlum_noc
   action:
     - choose:
-        # KOMFORT: 23.0 °C (Po-Pá 06:00-07:30, So-Ne 07:45-09:00, Po-Ne 17:00-20:00)
+        # KOMFORT: 23.0 °C (Po-Pá 06:00-07:30 a 15:00-20:00, So-Ne 07:00-20:00)
         - conditions:
             - condition: or
               conditions:
@@ -179,8 +153,17 @@
                       weekday:
                         - sat
                         - sun
-                - condition: trigger
-                  id: vecer_komfort
+                - condition: and
+                  conditions:
+                    - condition: trigger
+                      id: vecer_komfort
+                    - condition: time
+                      weekday:
+                        - mon
+                        - tue
+                        - wed
+                        - thu
+                        - fri
           sequence:
             - action: climate.set_hvac_mode
               target:
@@ -193,7 +176,7 @@
               data:
                 temperature: 23.0
 
-        # ÚTLUM: 18.0 °C (přes den a v noci)
+        # ÚTLUM: 18.0 °C (Po-Pá přes den 07:30-15:00, Po-Ne v noci od 20:00)
         - conditions:
             - condition: or
               conditions:
@@ -208,14 +191,6 @@
                         - wed
                         - thu
                         - fri
-                - condition: and
-                  conditions:
-                    - condition: trigger
-                      id: utlum_den_vikend
-                    - condition: time
-                      weekday:
-                        - sat
-                        - sun
                 - condition: trigger
                   id: utlum_noc
           sequence:
