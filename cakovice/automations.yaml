@@ -46,7 +46,7 @@
       id: utlum_noc
   action:
     - choose:
-        # KOMFORT: 21.5 °C (Po-Čt 06:00-07:30 a 17:00-20:00, Pá-Ne 06:00-20:00)
+        # KOMFORT: 22.0 °C (Po-Čt 06:00-07:30 a 17:00-20:00, Pá-Ne 06:00-20:00)
         - conditions:
             - condition: or
               conditions:
@@ -72,7 +72,7 @@
               target:
                 entity_id: climate.obyvak
               data:
-                temperature: 21.5
+                temperature: 22.0
 
         # ÚTLUM: 18.0 °C (Po-Čt přes den 07:30-17:00, Po-Ne v noci od 20:00)
         - conditions:
@@ -130,7 +130,7 @@
       id: utlum_noc
   action:
     - choose:
-        # KOMFORT: 23.0 °C (Po-Pá 06:00-07:30 a 15:00-20:00, So-Ne 07:00-20:00)
+        # KOMFORT: 22.0 °C (Po-Pá 06:00-07:30 a 15:00-20:00, So-Ne 07:00-20:00)
         - conditions:
             - condition: or
               conditions:
@@ -174,7 +174,7 @@
               target:
                 entity_id: climate.pokojik
               data:
-                temperature: 23.0
+                temperature: 22.0
 
         # ÚTLUM: 18.0 °C (Po-Pá přes den 07:30-15:00, Po-Ne v noci od 20:00)
         - conditions:
