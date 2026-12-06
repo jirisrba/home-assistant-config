@@ -2,6 +2,29 @@
 # automations.yaml
 
 # ==============================================================================
+# VÁNOČNÍ OSVĚTLENÍ: Zapnout při západu slunce, vypnout ve 22:00
+# ==============================================================================
+- id: christmas_lights_on
+  alias: "Vánoční osvětlení: Zapnout"
+  trigger:
+    - platform: sun
+      event: sunset
+  action:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.living_room_sonoff_s60zbtpf
+
+- id: christmas_lights_off
+  alias: "Vánoční osvětlení: Vypnout"
+  trigger:
+    - platform: time
+      at: "22:00:00"
+  action:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.living_room_sonoff_s60zbtpf
+
+# ==============================================================================
 # WC LIGHT: Zapnout světlo WC při otevření dveří
 # ==============================================================================
 - id: turn_on_wc_light
