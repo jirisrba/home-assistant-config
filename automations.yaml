@@ -377,16 +377,74 @@
       value_template: "{{ states(ev) not in ['unknown', 'unavailable'] }}"
     - condition: template
       value_template: "{{ i_max > limit }}"
+  action:
+    - choose:
+        - alias: "Uz je 6 A a stale pretizeno - pozastavit nabijeni"
+          conditions:
+            - condition: template
+              value_template: "{{ states(ev) | float(0) <= min_current }}"
+          sequence:
+            - service: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.ecovolter_pozastaveno_regulaci
+            - service: switch.turn_off
+              target:
+                entity_id: switch.solar_ecovolter_is_charging_enable
+            - service: system_log.write
+              data:
+                message: "EcoVolter: faze {{ i_max }} A > limit {{ limit }} A i pri 6 A, nabijeni pozastaveno"
+                level: warning
+      default:
+        - service: number.set_value
+          target:
+            entity_id: number.solar_ecovolter_target_current
+          data:
+            value: >-
+              {{ [ (states(ev) | float(0)) - ((i_max - limit) | round(0, 'ceil')),
+                   min_current ] | max | int }}
+
+- id: ecovolter_limit_obnoveni
+  alias: "EcoVolter - obnovit nabijeni po pozastaveni"
+  description: >
+    Nabijeni pozastavene regulaci se obnovi na 6 A, az je nejvyssi faze
+    aspon 6 A (+ rezerva 1 A) pod limitem, po 5 minutach klidu.
+  mode: single
+  trigger:
+    - platform: state
+      entity_id:
+        - sensor.chalupa_privod_l1_current
+        - sensor.chalupa_privod_l2_current
+        - sensor.chalupa_privod_l3_current
+  variables:
+    limit: 24
+    min_current: 6
+    i_max: >-
+      {{ [states('sensor.chalupa_privod_l1_current') | float(0),
+          states('sensor.chalupa_privod_l2_current') | float(0),
+          states('sensor.chalupa_privod_l3_current') | float(0)] | max }}
+  condition:
+    - condition: state
+      entity_id: input_boolean.ecovolter_pozastaveno_regulaci
+      state: "on"
+    - condition: state
+      entity_id: switch.solar_ecovolter_is_charging_enable
+      state: "off"
+      for:
+        minutes: 5
     - condition: template
-      value_template: "{{ states(ev) | float(0) > min_current }}"
+      value_template: "{{ i_max <= limit - min_current - 1 }}"
   action:
     - service: number.set_value
       target:
         entity_id: number.solar_ecovolter_target_current
       data:
-        value: >-
-          {{ [ (states(ev) | float(0)) - ((i_max - limit) | round(0, 'ceil')),
-               min_current ] | max | int }}
+        value: "{{ min_current }}"
+    - service: switch.turn_on
+      target:
+        entity_id: switch.solar_ecovolter_is_charging_enable
+    - service: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.ecovolter_pozastaveno_regulaci
 
 - id: ecovolter_limit_zvyseni
   alias: "EcoVolter - postupne zvysit proud kdyz je rezerva"
