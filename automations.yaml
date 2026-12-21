@@ -344,3 +344,81 @@
           Growatt time sync: zapsáno={{ clock.written }}, odchylka={{ clock.drift_seconds }}s (střídač: {{ clock.inverter_time }}, HA: {{ clock.home_assistant_time }})
         level: info
   mode: single
+
+# =============================================================================
+# EcoVolter - omezeni nabijeciho proudu podle celkoveho proudu na Shelly 3EM
+# Shelly meri celek (dum + EcoVolter), proto se reguluje podle nejvyssi faze.
+# Upravit: limit (hlavni jistic minus rezerva), min/max proud wallboxu.
+# =============================================================================
+
+- id: ecovolter_limit_snizeni
+  alias: "EcoVolter - snizit proud pri preteizeni faze"
+  description: "Pri kazdem novem mereni Shelly (cca 15 s): pokud nejvyssi faze prekroci limit, snizi target current o prekroceni"
+  mode: single
+  trigger:
+    - platform: state
+      entity_id:
+        - sensor.chalupa_privod_l1_current
+        - sensor.chalupa_privod_l2_current
+        - sensor.chalupa_privod_l3_current
+  variables:
+    limit: 24
+    min_current: 6
+    ev: number.solar_ecovolter_target_current
+    i_max: >-
+      {{ [states('sensor.chalupa_privod_l1_current') | float(0),
+          states('sensor.chalupa_privod_l2_current') | float(0),
+          states('sensor.chalupa_privod_l3_current') | float(0)] | max }}
+  condition:
+    - condition: state
+      entity_id: binary_sensor.solar_ecovolter_is_charging
+      state: "on"
+    - condition: template
+      value_template: "{{ states(ev) not in ['unknown', 'unavailable'] }}"
+    - condition: template
+      value_template: "{{ i_max > limit }}"
+    - condition: template
+      value_template: "{{ states(ev) | float(0) > min_current }}"
+  action:
+    - service: number.set_value
+      target:
+        entity_id: number.solar_ecovolter_target_current
+      data:
+        value: >-
+          {{ [ (states(ev) | float(0)) - ((i_max - limit) | round(0, 'ceil')),
+               min_current ] | max | int }}
+
+- id: ecovolter_limit_zvyseni
+  alias: "EcoVolter - postupne zvysit proud kdyz je rezerva"
+  description: "Kazdych 30 s zvysi target current o 1 A, pokud je pod limitem rezerva >= 3 A"
+  mode: single
+  trigger:
+    - platform: time_pattern
+      seconds: "/30"
+  variables:
+    limit: 24
+    max_current: 16
+    ev: number.solar_ecovolter_target_current
+    i_max: >-
+      {{ [states('sensor.chalupa_privod_l1_current') | float(0),
+          states('sensor.chalupa_privod_l2_current') | float(0),
+          states('sensor.chalupa_privod_l3_current') | float(0)] | max }}
+  condition:
+    - condition: state
+      entity_id: binary_sensor.solar_ecovolter_is_charging
+      state: "on"
+    - condition: template
+      value_template: "{{ states(ev) not in ['unknown', 'unavailable'] }}"
+    - condition: template
+      value_template: "{{ i_max <= limit - 3 }}"
+    - condition: template
+      value_template: "{{ states(ev) | float(0) < max_current }}"
+    - condition: template
+      value_template: >-
+        {{ (now() - states[ev].last_changed).total_seconds() > 60 }}
+  action:
+    - service: number.set_value
+      target:
+        entity_id: number.solar_ecovolter_target_current
+      data:
+        value: "{{ (states(ev) | float(0)) + 1 }}"
