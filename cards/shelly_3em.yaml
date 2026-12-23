@@ -1,0 +1,123 @@
+type: vertical-stack
+cards:
+  # === AKTUÁLNÍ HODNOTY ===
+  - type: horizontal-stack
+    cards:
+      - type: custom:mushroom-template-card
+        primary: L1
+        secondary: >-
+          {{ states('sensor.chalupa_privod_l1_power') | float(0) | round(0) }} W |
+          {{ states('sensor.chalupa_privod_l1_current') | float(0) | round(1) }} A
+        icon: mdi:flash
+        icon_color: red
+      - type: custom:mushroom-template-card
+        primary: L2
+        secondary: >-
+          {{ states('sensor.chalupa_privod_l2_power') | float(0) | round(0) }} W |
+          {{ states('sensor.chalupa_privod_l2_current') | float(0) | round(1) }} A
+        icon: mdi:flash
+        icon_color: amber
+      - type: custom:mushroom-template-card
+        primary: L3
+        secondary: >-
+          {{ states('sensor.chalupa_privod_l3_power') | float(0) | round(0) }} W |
+          {{ states('sensor.chalupa_privod_l3_current') | float(0) | round(1) }} A
+        icon: mdi:flash
+        icon_color: blue
+
+  # === VÝKON PO FÁZÍCH ===
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Výkon po fázích
+      show_states: true
+      colorize_states: true
+    graph_span: 12h
+    span:
+      end: minute
+    chart_type: line
+    update_interval: 1min
+    all_series_config:
+      stroke_width: 2
+      curve: smooth
+      group_by:
+        func: avg
+        duration: 5min
+    apex_config:
+      chart:
+        height: 250
+      legend:
+        show: false
+      yaxis:
+        decimalsInFloat: 0
+      tooltip:
+        x:
+          format: "dd.MM. HH:mm"
+    series:
+      - entity: sensor.chalupa_privod_l1_power
+        name: L1
+        color: "#F44336"
+        unit: W
+      - entity: sensor.chalupa_privod_l2_power
+        name: L2
+        color: "#FFC107"
+        unit: W
+      - entity: sensor.chalupa_privod_l3_power
+        name: L3
+        color: "#2196F3"
+        unit: W
+
+  # === PROUD PO FÁZÍCH ===
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Proud po fázích (max za 5 min)
+      show_states: true
+      colorize_states: true
+    graph_span: 12h
+    span:
+      end: minute
+    chart_type: line
+    update_interval: 1min
+    all_series_config:
+      stroke_width: 2
+      curve: smooth
+      group_by:
+        func: max
+        duration: 5min
+    apex_config:
+      chart:
+        height: 250
+      legend:
+        show: false
+      yaxis:
+        decimalsInFloat: 1
+        min: 0
+        max: 28
+      annotations:
+        yaxis:
+          - y: 25
+            borderColor: "#F44336"
+            strokeDashArray: 4
+            label:
+              text: "Jistič 25 A"
+              position: left
+              style:
+                color: "#fff"
+                background: "#F44336"
+      tooltip:
+        x:
+          format: "dd.MM. HH:mm"
+    series:
+      - entity: sensor.chalupa_privod_l1_current
+        name: L1
+        color: "#F44336"
+        unit: A
+      - entity: sensor.chalupa_privod_l2_current
+        name: L2
+        color: "#FFC107"
+        unit: A
+      - entity: sensor.chalupa_privod_l3_current
+        name: L3
+        color: "#2196F3"
+        unit: A
