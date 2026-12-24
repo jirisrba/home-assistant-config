@@ -93,7 +93,7 @@ cards:
       yaxis:
         decimalsInFloat: 1
         min: 0
-        max: 28
+        max: 32
       annotations:
         yaxis:
           - y: 25
