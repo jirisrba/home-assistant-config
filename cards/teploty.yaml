@@ -1,0 +1,55 @@
+type: vertical-stack
+cards:
+  - type: horizontal-stack
+    grid_options:
+      columns: full
+    cards:
+      - type: custom:mushroom-template-card
+        primary: Terky pokojík
+        secondary: "{{ states('sensor.terky_pokojik_sonoff_snzb_02d_temperature') | float(0) | round(1) }} °C"
+        icon: mdi:thermometer
+        icon_color: orange
+      - type: custom:mushroom-template-card
+        primary: Ložnice
+        secondary: "{{ states('sensor.loznice_sonoff_snzb_02dr2_temperature') | float(0) | round(1) }} °C"
+        icon: mdi:thermometer
+        icon_color: blue
+
+  - type: custom:apexcharts-card
+    grid_options:
+      columns: full
+    header:
+      show: true
+      title: Teploty
+      show_states: true
+      colorize_states: true
+    graph_span: 24h
+    span:
+      end: minute
+    chart_type: line
+    update_interval: 1min
+    all_series_config:
+      stroke_width: 2
+      curve: smooth
+      group_by:
+        func: avg
+        duration: 10min
+    apex_config:
+      chart:
+        height: 250
+      legend:
+        show: false
+      yaxis:
+        decimalsInFloat: 1
+      tooltip:
+        x:
+          format: "dd.MM. HH:mm"
+    series:
+      - entity: sensor.terky_pokojik_sonoff_snzb_02d_temperature
+        name: Terky pokojík
+        color: "#FF9800"
+        unit: °C
+      - entity: sensor.loznice_sonoff_snzb_02dr2_temperature
+        name: Ložnice
+        color: "#2196F3"
+        unit: °C
